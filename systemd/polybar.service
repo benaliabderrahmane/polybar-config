@@ -1,0 +1,27 @@
+[Unit]
+Description=Polybar supervisor (one bar per connected monitor)
+Documentation=man:polybar(1)
+# Tie the bars to the graphical session: they start with it and stop with it.
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+# Machine-local values that are kept out of the repo -- see local.env.example.
+# The leading "-" makes a missing file non-fatal, so a fresh clone starts fine
+# and config.ini's ${env:NAME:fallback} defaults apply instead.
+EnvironmentFile=-%h/.config/polybar/local.env
+ExecStart=%h/.config/polybar/supervise.sh
+# The supervisor is the thing that must never stay dead; the bars themselves are
+# its responsibility. Default KillMode=control-group means stopping this unit
+# also takes down the bars it started.
+Restart=always
+RestartSec=3
+# Note: per-unit LogRateLimitIntervalSec/LogRateLimitBurst were tried here and
+# measured ineffective -- journald does not apply them to a *user* unit's stdout
+# stream. The noisy-message filter lives in supervise.sh instead.
+# DISPLAY and XAUTHORITY come from the user manager's environment, which
+# gnome-session populates on login. Do not hardcode them: this session is :1.
+
+[Install]
+WantedBy=graphical-session.target
