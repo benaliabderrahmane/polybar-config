@@ -366,5 +366,20 @@ class MainCaching(unittest.TestCase):
         self.assertEqual(out, cu.render({}))
 
 
+class AccessToken(unittest.TestCase):
+    def test_claude_token_wins_over_mcp_server_tokens(self):
+        # An MCP plugin login adds its own accessToken under mcpOAuth; sending
+        # that one to the usage endpoint gets a 401 and the bar reads `CL --`.
+        with tempfile.TemporaryDirectory() as tmp:
+            creds = pathlib.Path(tmp) / ".credentials.json"
+            creds.write_text(json.dumps({
+                "claudeAiOauth": {"accessToken": "claude"},
+                "organizationUuid": "org",
+                "mcpOAuth": {"plugin:x": {"accessToken": "mcp"}},
+            }))
+            with mock.patch.object(cu, "CREDENTIALS", creds):
+                self.assertEqual(cu.access_token(), "claude")
+
+
 if __name__ == "__main__":
     unittest.main()

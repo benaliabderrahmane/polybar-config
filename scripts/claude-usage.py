@@ -98,9 +98,12 @@ def access_token():
 
     The file's shape has changed across Claude Code versions, so rather than
     hard-coding a key path, walk it and take the first value under a key that
-    looks like an access token.
+    looks like an access token. Start from `claudeAiOauth` when present: MCP
+    server logins store their own accessToken under `mcpOAuth`, and the endpoint
+    answers 401 to those.
     """
-    stack = [json.loads(CREDENTIALS.read_text())]
+    blob = json.loads(CREDENTIALS.read_text())
+    stack = [blob.get("claudeAiOauth", blob)]
     while stack:
         node = stack.pop()
         if isinstance(node, dict):
